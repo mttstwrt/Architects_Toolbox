@@ -27,7 +27,7 @@ configurations {
 
 dependencies {
     def mod = obfuscated ? 'modImplementation' : 'implementation'
-    "$mod" "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
+    "$mod" "net.fabricmc:fabric-loader:$project.fabric_loader_version"
     "$mod" "net.fabricmc.fabric-api:fabric-api:$project.fabric_api_version"
 
     // The same Minecraft version's node of the common branch.

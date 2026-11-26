@@ -11,9 +11,9 @@ Choose the jar for your Minecraft version and loader, remove any older Architect
 | Minecraft | Java | Fabric | NeoForge |
 | --- | --- | --- | --- |
 | 1.21.1 | 21 | Loader 0.16.0+ and Fabric API for 1.21.1 | 21.1.252 |
-| 26.3 | 25 | Loader 0.19.5+ and Fabric API for 26.3 | 26.3.0.71-beta |
+| 26.3 | 25 | Loader 0.19.5+ and Fabric API for 26.3 | 26.3.0.118+ |
 
-The NeoForge versions listed are the build targets. Architectury API is no longer required. Version 2 supports 1.21.1 and 26.3 on both loaders, including 26.3's OpenGL and Vulkan backends. There are no v2 builds for 1.21.10 or 1.21.11.
+The 1.21.1 NeoForge version listed is the build target. Architectury API is no longer required. Version 2 supports 1.21.1 and 26.3 on both loaders, including 26.3's OpenGL and Vulkan backends. There are no v2 builds for 1.21.10 or 1.21.11.
 
 ## Getting started
 

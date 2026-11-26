@@ -4,5 +4,5 @@ architectury {
 
 dependencies {
     // Only for the @Environment annotations Architectury's transformer reads; the purity check bans loader imports in sources.
-    "${obfuscated ? 'modImplementation' : 'implementation'}" "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
+    "${obfuscated ? 'modImplementation' : 'implementation'}" "net.fabricmc:fabric-loader:$project.fabric_loader_version"
 }

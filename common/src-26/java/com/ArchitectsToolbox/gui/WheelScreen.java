@@ -1,6 +1,7 @@
 package com.ArchitectsToolbox.gui;
 
 import com.ArchitectsToolbox.client.ToolboxKeys;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -45,7 +46,7 @@ public final class WheelScreen extends ToolboxScreen {
         if (ToolboxKeys.MEASURE.matchesMouse(event)) {
             return true;
         }
-        if (event.button() == 0 && wheel.click(new LayoutCanvas(font, width, height), event.x(), event.y())) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && wheel.click(new LayoutCanvas(font, width, height), event.x(), event.y())) {
             onClose();
         }
         return true;

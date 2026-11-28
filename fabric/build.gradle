@@ -42,7 +42,7 @@ dependencies {
 
 processResources {
     def props = [version: project.version, fabric_loader_range: project.fabric_loader_range,
-                 minecraft_version: project.minecraft_version, java_version: project.java_version]
+                 fabric_minecraft_range: project.fabric_minecraft_range, java_version: project.java_version]
     inputs.properties props
 
     filesMatching('fabric.mod.json') {

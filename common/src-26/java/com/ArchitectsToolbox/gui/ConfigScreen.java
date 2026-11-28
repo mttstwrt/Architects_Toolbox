@@ -20,10 +20,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The settings screen: ghost settings, creative placement, measurement palette and limit. Toggle and slider changes
- * save immediately; the validated text fields save on Done. Opened from NeoForge's mod list or with {@code /atb config}; each version has its own copy for its screen
- * API. 26.3.
+ * save immediately; the validated text fields save on Done. Opened from NeoForge's mod list or with {@code /atb config}; 26.x.
  */
-public final class ConfigScreen extends Screen {
+public final class ConfigScreen extends ToolboxScreen {
     private static final int WIDTH = 200;
     private final @Nullable Screen parent;
     private final ToolboxClient client;
@@ -75,8 +74,7 @@ public final class ConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         graphics.centeredText(font, title, width / 2, 20, 0xFFFFFFFF);
         graphics.text(font, Component.translatable("architects_toolbox.config.palette"), width / 2 - WIDTH / 2, controlsY + 73, 0xFFFFFFFF);
         graphics.text(font, Component.translatable("architects_toolbox.config.measurement_limit"), width / 2 - WIDTH / 2, controlsY + 109, 0xFFFFFFFF);

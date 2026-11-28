@@ -26,7 +26,11 @@ public final class ArchitectsToolboxFabric implements ClientModInitializer {
         //? if >=26.1 {
         ToolboxKeys.ALL.forEach(KeyMappingHelper::registerKeyMapping);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(ArchitectsToolbox.MOD_ID, "block_count"),
+                //? if >=26.4 {
+                /*graphics -> client.drawHud(new GameCanvas(graphics)));
+                *///?} else {
                 (graphics, deltaTracker) -> client.drawHud(new GameCanvas(graphics)));
+                //?}
         //?} else {
         /*ToolboxKeys.ALL.forEach(KeyBindingHelper::registerKeyBinding);
         HudRenderCallback.EVENT.register((graphics, deltaTracker) -> client.drawHud(new GameCanvas(graphics)));

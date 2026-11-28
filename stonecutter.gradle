@@ -102,7 +102,7 @@ configure(subprojects.findAll { it.parent != rootProject }) {
 tasks.register('checkCommonPurity') {
     group = 'verification'
     description = 'Fails if common sources import Fabric or NeoForge APIs.'
-    def sources = fileTree('common') { include 'src/**/*.java', 'versions/*/src/**/*.java' }
+    def sources = fileTree('common') { include 'src/**/*.java', 'src-26/**/*.java', 'versions/*/src/**/*.java' }
     inputs.files(sources)
     doLast {
         def banned = ~/(?m)^\s*import\s+(static\s+)?net\.(fabricmc|neoforged)\./

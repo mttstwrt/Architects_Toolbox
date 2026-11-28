@@ -2,17 +2,15 @@ package com.ArchitectsToolbox.gui;
 
 import com.ArchitectsToolbox.client.ToolboxKeys;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
- * The screen that shows the {@link Wheel} while the measure key is held; each version has its own copy for its
- * screen API. It closes and runs the hovered item when whatever the measure key is bound to is released, keyboard
- * key or mouse button. 26.3.
+ * The screen that shows the {@link Wheel} while the measure key is held. It closes and runs the hovered item when
+ * whatever the measure key is bound to is released, keyboard key or mouse button. 26.x.
  */
-public final class WheelScreen extends Screen {
+public final class WheelScreen extends ToolboxScreen {
     private final Wheel wheel;
 
     public WheelScreen(Wheel wheel) {
@@ -21,13 +19,19 @@ public final class WheelScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        wheel.draw(new GameCanvas(graphics), mouseX, mouseY);
+    boolean drawsWidgets() {
+        return false;
     }
 
     /** The wheel dims the game itself; no blur or menu background. */
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    boolean drawsBackground() {
+        return false;
+    }
+
+    @Override
+    void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        wheel.draw(new GameCanvas(graphics), mouseX, mouseY);
     }
 
     @Override

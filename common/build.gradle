@@ -2,6 +2,13 @@ architectury {
     common rootProject.enabled_platforms.split(',')
 }
 
+// Minecraft 26.x versions share these sources; what differs between them stays in versions/<mc>/src. Stonecutter does
+// not process this directory, so it holds no //? conditionals.
+if (!obfuscated) {
+    sourceSets.main.java.srcDir rootProject.file('common/src-26/java')
+    sourceSets.main.resources.srcDir rootProject.file('common/src-26/resources')
+}
+
 dependencies {
     // Only for the @Environment annotations Architectury's transformer reads; the purity check bans loader imports in sources.
     "${obfuscated ? 'modImplementation' : 'implementation'}" "net.fabricmc:fabric-loader:$project.fabric_loader_version"

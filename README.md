@@ -13,7 +13,7 @@ Choose the jar for your Minecraft version and loader, remove any older Architect
 | 1.21.1 | 21 | Loader 0.16.0+ and Fabric API for 1.21.1 | 21.1.252 |
 | 26.3 | 25 | Loader 0.19.5+ and Fabric API for 26.3 | 26.3.0.118+ |
 
-The 1.21.1 NeoForge version listed is the build target. Architectury API is no longer required. Version 2 supports 1.21.1 and 26.3 on both loaders, including 26.3's OpenGL and Vulkan backends. There are no v2 builds for 1.21.10 or 1.21.11.
+The 1.21.1 NeoForge version listed is the build target. Architectury API is no longer required. Version 2 supports 1.21.1 and 26.3 on both loaders, including 26.3's OpenGL and Vulkan backends. There are no v2 builds for 1.21.10 or 1.21.11. The sources also build for 26.4-pre-2 on Fabric only (Loader 0.20.0+); no 26.4 jar has been released.
 
 ## Getting started
 
@@ -106,7 +106,7 @@ Large operations have limits and display messages when exceeded. Copy allows up 
 
 ## Building from source
 
-Use JDK 25 to run Gradle, with JDK 21 available for 1.21.1 development clients. Stonecutter builds both Minecraft versions from shared sources; no branch switching is needed.
+Use JDK 25 to run Gradle, with JDK 21 available for 1.21.1 development clients. Stonecutter builds every Minecraft version from shared sources; no branch switching is needed.
 
 ```bash
 ./gradlew build
@@ -119,7 +119,7 @@ Loader jars are written under `<loader>/versions/<mc>/build/libs/`. Use the jar 
 ./gradlew :neoforge:26.3:runClient
 ```
 
-Shared logic lives in `common/src/`; `fabric/` and `neoforge/` contain loader integration. Version-specific source files live under each module's `versions/<mc>/src/`, and dependency pins are in `versions/<mc>.properties`.
+Shared logic lives in `common/src/`; `fabric/` and `neoforge/` contain loader integration. Sources shared by the 26.x versions live in `common/src-26/` (no Stonecutter conditionals there), source files for one version under each module's `versions/<mc>/src/`, and dependency pins are in `versions/<mc>.properties`.
 
 ## License
 

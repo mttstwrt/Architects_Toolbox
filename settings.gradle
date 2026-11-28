@@ -20,9 +20,11 @@ rootProject.name = 'architects_toolbox'
 stonecutter {
     create(rootProject) {
         vcsVersion.set('26.3')
-        branch('common') { versions('1.21.1', '26.3') }
+        branch('common') { versions('1.21.1', '26.3', '26.4') }
         providers.gradleProperty('enabled_platforms').get().split(',').each { loader ->
-            branch(loader.trim()) { versions('1.21.1', '26.3') }
+            // NeoForge has no 26.4 build yet.
+            def loaderVersions = loader.trim() == 'neoforge' ? ['1.21.1', '26.3'] : ['1.21.1', '26.3', '26.4']
+            branch(loader.trim()) { versions(*loaderVersions) }
         }
     }
 }

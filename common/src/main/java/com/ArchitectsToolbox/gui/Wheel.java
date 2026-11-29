@@ -16,7 +16,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The measure wheel (F61): pages of items round a ring, tabs above it. Plain scroll turns the page, Shift+scroll
- * changes the hovered item's setting, releasing the measure key or clicking runs the hovered item. The pages are
+ * changes the hovered item's setting, releasing the measure key or clicking runs the hovered item; releasing over an
+ * item just scrolled leaves it as scrolled unless the item {@link Item#runsAfterSetting says otherwise}. The pages are
  * the table in {@link #PAGES}: a new page or item is one entry there. Keeps its page between openings. Client thread.
  */
 public final class Wheel {
@@ -44,9 +45,11 @@ public final class Wheel {
      * @param enabled whether it can run now
      * @param run     what it does
      * @param setting what Shift+scroll does over it, given the step (+1 or -1), or null if nothing
+     * @param runsAfterSetting whether releasing still runs the item once Shift+scroll has changed it; false where
+     *                         running would move on from or undo what was just scrolled to
      */
     public record Item(Function<Operations, Component> label, Function<Operations, Integer> colour, Predicate<Operations> enabled,
-                       Action run, @Nullable Setting setting) {}
+                       Action run, @Nullable Setting setting, boolean runsAfterSetting) {}
 
     public record Page(String id, List<Item> items) {
         public Component title() {
@@ -71,14 +74,14 @@ public final class Wheel {
                     item("new_measurement", Operations::canStartMeasurement, Operations::newMeasurement),
                     new Item(ops -> Component.translatable("architects_toolbox.wheel.active_measurement", ops.store().state().active() + 1,
                                     ops.store().state().measurements().size()), ops -> ops.active().colour(),
-                            ops -> ops.store().state().measurements().size() > 1, ops -> ops.stepMeasurement(1), Operations::stepMeasurement),
+                            ops -> ops.store().state().measurements().size() > 1, ops -> ops.stepMeasurement(1), Operations::stepMeasurement, false),
                     item("clear", ops -> !ops.active().isEmpty() || ops.store().state().measurements().size() > 1, Operations::clear),
                     item("clear_all", ops -> !ops.active().isEmpty() || ops.store().state().measurements().size() > 1, Operations::clearAll),
                     item("undo", ops -> ops.store().canUndo(), Operations::undo),
                     item("redo", ops -> ops.store().canRedo(), Operations::redo),
                     item("copy", ops -> !ops.active().isEmpty(), Operations::copy),
                     new Item(ops -> Component.translatable(ops.pasting() ? "architects_toolbox.wheel.cancel_paste" : "architects_toolbox.wheel.paste"),
-                            ops -> ops.pasting() ? ACTIVE : 0, ops -> ops.pasting() || ops.hasClipboard(), Operations::togglePaste, null),
+                            ops -> ops.pasting() ? ACTIVE : 0, ops -> ops.pasting() || ops.hasClipboard(), Operations::togglePaste, null, false),
                     item("clear_placements", ops -> !ops.placements().isEmpty(), Operations::clearPlacements))),
             new Page("shape", List.of(
                     shape(ShapeKind.RECTANGLE), shape(ShapeKind.CYLINDER), shape(ShapeKind.ELLIPSOID), shape(ShapeKind.SPLINE), shape(ShapeKind.LINE))),
@@ -99,6 +102,8 @@ public final class Wheel {
     private final Map<Item, Label> labels = new IdentityHashMap<>();
     private int page;
     private int hovered = -1;
+    /** The item Shift+scroll last changed since the wheel opened. */
+    private @Nullable Item adjusted;
     private int centreX;
     private int centreY;
     private int outer = OUTER_RADIUS;
@@ -108,13 +113,13 @@ public final class Wheel {
     }
 
     private static Item item(String id, Predicate<Operations> enabled, Action run) {
-        return new Item(ops -> Component.translatable("architects_toolbox.wheel." + id), ops -> 0, enabled, run, null);
+        return new Item(ops -> Component.translatable("architects_toolbox.wheel." + id), ops -> 0, enabled, run, null, false);
     }
 
     private static Item toggle(String id, Predicate<Operations> on, Predicate<Operations> enabled, Action run) {
         return new Item(ops -> Component.translatable("architects_toolbox.wheel." + id,
                         Component.translatable(on.test(ops) ? "architects_toolbox.wheel.on" : "architects_toolbox.wheel.off")),
-                ops -> on.test(ops) ? ACTIVE : 0, enabled, run, null);
+                ops -> on.test(ops) ? ACTIVE : 0, enabled, run, null, false);
     }
 
     /** On or off; Shift+scroll shows or hides the pieces. Greyed out on a server, where structures are not known. */
@@ -122,13 +127,13 @@ public final class Wheel {
         return new Item(ops -> Component.translatable(ops.views().structurePieces() ? "architects_toolbox.wheel.structures_pieces" : "architects_toolbox.wheel.structures",
                         Component.translatable(ops.views().structures() ? "architects_toolbox.wheel.on" : "architects_toolbox.wheel.off")),
                 ops -> ops.views().structures() ? ACTIVE : ops.views().structurePieces() ? MODIFIED : 0,
-                ops -> ops.views().structures() || ops.canShowStructures(), Operations::toggleStructures, (ops, step) -> ops.toggleStructurePieces());
+                ops -> ops.views().structures() || ops.canShowStructures(), Operations::toggleStructures, (ops, step) -> ops.toggleStructurePieces(), false);
     }
 
     private static Item shape(ShapeKind shape) {
         return new Item(ops -> shapeLabel(shape, ops.active().options()),
                 ops -> ops.active().shape() == shape ? ACTIVE : ops.active().options().modified(shape) ? MODIFIED : 0,
-                ops -> true, ops -> ops.setShape(shape), (ops, step) -> ops.stepShapeOption(shape, step));
+                ops -> true, ops -> ops.setShape(shape), (ops, step) -> ops.stepShapeOption(shape, step), true);
     }
 
     /** The shape's name with the setting Shift+scroll changes, when it is not the default. */
@@ -154,7 +159,7 @@ public final class Wheel {
                 colours.add(new Item(ops -> ops.active().colour() == colour
                                 ? Component.translatable("architects_toolbox.wheel.selected_colour", MeasurementColours.name(colour))
                                 : MeasurementColours.name(colour),
-                        ops -> colour, ops -> true, ops -> ops.pickColour(colour), null));
+                        ops -> colour, ops -> true, ops -> ops.pickColour(colour), null, false));
             }
             List<Page> next = new ArrayList<>(PAGES);
             next.add(new Page("colour", List.copyOf(colours)));
@@ -165,6 +170,11 @@ public final class Wheel {
 
     private Page current() {
         return pages().get(page);
+    }
+
+    /** Called each time the wheel is shown. */
+    public void opened() {
+        adjusted = null;
     }
 
     /** Draws the wheel and works out which item the mouse is over. */
@@ -269,6 +279,7 @@ public final class Wheel {
                 Item item = current().items().get(hovered);
                 if (item.setting() != null && item.enabled().test(operations)) {
                     item.setting().step(operations, step);
+                    adjusted = item;
                 }
             }
             return;
@@ -305,8 +316,18 @@ public final class Wheel {
         return false;
     }
 
-    /** Runs the hovered item, if it can run; called when the measure key is released. */
-    public boolean runHovered() {
+    /** The measure key was released: runs the hovered item, unless Shift+scroll has already said what was wanted. */
+    public void release() {
+        if (hovered >= 0) {
+            Item item = current().items().get(hovered);
+            if (item != adjusted || item.runsAfterSetting()) {
+                runHovered();
+            }
+        }
+    }
+
+    /** Runs the hovered item, if it can run. */
+    private boolean runHovered() {
         if (hovered < 0) {
             return false;
         }

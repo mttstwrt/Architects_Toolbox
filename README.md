@@ -19,7 +19,7 @@ The 1.21.1 NeoForge version listed is the build target. Architectury API is no l
 
 1. Tap **G** while looking at a block to add a measurement point. For a box, select two opposite corners.
 2. Hold **G** to open the wheel. Hover an item and release **G** to choose it, or click the item. Press **Esc** to cancel.
-3. Scroll to change wheel pages, or click a tab. Use **Shift + scroll** over an item to adjust its setting.
+3. Scroll to change wheel pages, or click a tab. Use **Shift + scroll** over an item to adjust its setting. On **Active measurement** and **Structures**, releasing **G** after that keeps what you scrolled to.
 4. Choose a shape on the **Shape** page. Turn on block counting, hollow view or layer view on **Measurement**.
 5. To start another measurement, pick a colour on **Colour**, or choose **New measurement** on **Edit** to keep the same colour.
 

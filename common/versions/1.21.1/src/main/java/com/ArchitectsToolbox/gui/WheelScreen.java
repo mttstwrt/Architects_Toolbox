@@ -16,6 +16,7 @@ public final class WheelScreen extends Screen {
     public WheelScreen(Wheel wheel) {
         super(Component.translatable("architects_toolbox.wheel.title"));
         this.wheel = wheel;
+        wheel.opened();
     }
 
     @Override
@@ -64,7 +65,7 @@ public final class WheelScreen extends Screen {
     }
 
     private void release() {
-        wheel.runHovered();
+        wheel.release();
         onClose();
     }
 

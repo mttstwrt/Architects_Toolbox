@@ -21,6 +21,6 @@ abstract class LevelRendererMixin {
     @Inject(method = "renderLevel", at = @At("TAIL"))
     private void architects_toolbox$drawScene(DeltaTracker deltaTracker, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer,
                                               LightTexture lightTexture, Matrix4f viewRotation, Matrix4f projection, CallbackInfo callback) {
-        WorldRenderLayer.draw(camera, viewRotation);
+        WorldRenderLayer.draw(camera, viewRotation, projection);
     }
 }

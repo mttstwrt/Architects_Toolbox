@@ -22,6 +22,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
 /**
  * The only code that touches the game's world-render API; each Minecraft version has its own copy of this class.
@@ -31,7 +32,8 @@ import net.minecraft.world.phys.Vec3;
  * or GPU buffer of its own. What is built once per change is the scene itself, and the model quads of its ghost
  * blocks, which are kept while the same blocks are shown, wherever they move.
  *
- * <p>Client thread: {@link #show} from the tick, {@link #submit} from {@code LevelRendererMixin} while the level is drawn.
+ * <p>Client thread: {@link #show} from the tick, {@link #submit} from {@code LevelRendererMixin} while the level is drawn,
+ * {@link #levelProjection} from {@code GameRendererMixin} before it.
  */
 public final class WorldRenderLayer {
     private static final Direction[] DIRECTIONS = Direction.values();
@@ -43,11 +45,18 @@ public final class WorldRenderLayer {
     /** The model quads of each shown set of ghost blocks, prepared when the set is first drawn. */
     private static List<PreparedGhosts> prepared = List.of();
 
+    /** The projection this frame's level is drawn with. */
+    private static final Matrix4f PROJECTION = new Matrix4f();
+
     private WorldRenderLayer() {
     }
 
     public static void show(WorldScene next) {
         scene = next;
+    }
+
+    public static void levelProjection(Matrix4f projection) {
+        PROJECTION.set(projection);
     }
 
     /** Queues the scene for this frame. Positions are sent relative to the camera, as the game's own submits are. */
@@ -62,8 +71,13 @@ public final class WorldRenderLayer {
         float lineWidth = minecraft.gameRenderer.gameRenderState().windowRenderState.appropriateLineWidth;
         for (LineMesh mesh : current.lines()) {
             poseStack.pushPose();
-            poseStack.translate(mesh.originX() - cam.x, mesh.originY() - cam.y, mesh.originZ() - cam.z);
-            collector.submitCustomGeometry(poseStack, RenderTypes.lines(), (pose, buffer) -> putLines(mesh, pose, buffer, lineWidth));
+            float x = (float) (mesh.originX() - cam.x);
+            float y = (float) (mesh.originY() - cam.y);
+            float z = (float) (mesh.originZ() - cam.z);
+            poseStack.translate(x, y, z);
+            // Built when the geometry is drawn, by which time the frame's projection is known.
+            collector.submitCustomGeometry(poseStack, RenderTypes.lines(), (pose, buffer) ->
+                    putLines(mesh, new LineClip(new Matrix4f(PROJECTION).mul(camera.viewRotationMatrix), x, y, z), pose, buffer, lineWidth));
             poseStack.popPose();
         }
         List<PreparedGhosts> ghosts = prepare(current.ghosts(), minecraft.getModelManager().getBlockStateModelSet());
@@ -101,7 +115,7 @@ public final class WorldRenderLayer {
         return (float) Math.clamp(0.015 + 0.002 * distance, 0.02, 0.08);
     }
 
-    private static void putLines(LineMesh mesh, PoseStack.Pose pose, VertexConsumer buffer, float width) {
+    private static void putLines(LineMesh mesh, LineClip clip, PoseStack.Pose pose, VertexConsumer buffer, float width) {
         float[] ends = mesh.ends();
         for (int line = 0; line < mesh.lineCount(); line++) {
             int i = LineMesh.endsOffset(line);
@@ -116,9 +130,13 @@ public final class WorldRenderLayer {
             dx /= length;
             dy /= length;
             dz /= length;
+            float[] seen = clip.clip(ends, i);
+            if (seen == null) {
+                continue;
+            }
             int color = mesh.color(line);
-            buffer.addVertex(pose, ends[i], ends[i + 1], ends[i + 2]).setColor(color).setNormal(pose, dx, dy, dz).setLineWidth(width);
-            buffer.addVertex(pose, ends[i + 3], ends[i + 4], ends[i + 5]).setColor(color).setNormal(pose, dx, dy, dz).setLineWidth(width);
+            buffer.addVertex(pose, seen[0], seen[1], seen[2]).setColor(color).setNormal(pose, dx, dy, dz).setLineWidth(width);
+            buffer.addVertex(pose, seen[3], seen[4], seen[5]).setColor(color).setNormal(pose, dx, dy, dz).setLineWidth(width);
         }
     }
 

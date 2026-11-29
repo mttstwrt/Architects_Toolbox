@@ -47,8 +47,8 @@ public final class WorldRenderLayer {
         scene = next;
     }
 
-    /** Draws the scene; {@code viewRotation} is the camera's rotation the level was drawn with. */
-    public static void draw(Camera camera, Matrix4f viewRotation) {
+    /** Draws the scene; {@code viewRotation} and {@code projection} are the matrices the level was drawn with. */
+    public static void draw(Camera camera, Matrix4f viewRotation, Matrix4f projection) {
         WorldScene current = scene;
         if (current.isEmpty()) {
             return;
@@ -59,11 +59,15 @@ public final class WorldRenderLayer {
         PoseStack poseStack = new PoseStack();
         poseStack.mulPose(viewRotation);
 
+        Matrix4f clip = new Matrix4f(projection).mul(viewRotation);
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         for (LineMesh mesh : current.lines()) {
             poseStack.pushPose();
-            poseStack.translate(mesh.originX() - cam.x, mesh.originY() - cam.y, mesh.originZ() - cam.z);
-            putLines(mesh, poseStack.last(), lines);
+            float x = (float) (mesh.originX() - cam.x);
+            float y = (float) (mesh.originY() - cam.y);
+            float z = (float) (mesh.originZ() - cam.z);
+            poseStack.translate(x, y, z);
+            putLines(mesh, new LineClip(clip, x, y, z), poseStack.last(), lines);
             poseStack.popPose();
         }
         buffers.endBatch(RenderType.lines());
@@ -102,7 +106,7 @@ public final class WorldRenderLayer {
         return (float) Math.clamp(0.015 + 0.002 * distance, 0.02, 0.08);
     }
 
-    private static void putLines(LineMesh mesh, PoseStack.Pose pose, VertexConsumer buffer) {
+    private static void putLines(LineMesh mesh, LineClip clip, PoseStack.Pose pose, VertexConsumer buffer) {
         float[] ends = mesh.ends();
         for (int line = 0; line < mesh.lineCount(); line++) {
             int i = LineMesh.endsOffset(line);
@@ -117,9 +121,13 @@ public final class WorldRenderLayer {
             dx /= length;
             dy /= length;
             dz /= length;
+            float[] seen = clip.clip(ends, i);
+            if (seen == null) {
+                continue;
+            }
             int color = mesh.color(line);
-            buffer.addVertex(pose, ends[i], ends[i + 1], ends[i + 2]).setColor(color).setNormal(pose, dx, dy, dz);
-            buffer.addVertex(pose, ends[i + 3], ends[i + 4], ends[i + 5]).setColor(color).setNormal(pose, dx, dy, dz);
+            buffer.addVertex(pose, seen[0], seen[1], seen[2]).setColor(color).setNormal(pose, dx, dy, dz);
+            buffer.addVertex(pose, seen[3], seen[4], seen[5]).setColor(color).setNormal(pose, dx, dy, dz);
         }
     }
 

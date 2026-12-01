@@ -40,7 +40,7 @@ public final class WheelScreen extends Screen {
         if (ToolboxKeys.MEASURE.matchesMouse(button)) {
             return true;
         }
-        if (button == 0 && wheel.click(new LayoutCanvas(font, width, height), x, y)) {
+        if (WheelButtons.clicks(button) && wheel.click(new LayoutCanvas(font, width, height), x, y)) {
             onClose();
         }
         return true;

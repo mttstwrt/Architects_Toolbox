@@ -92,6 +92,35 @@ configure(subprojects.findAll { it.parent != rootProject }) {
         }
     }
 
+    // Unit tests live in common only: src/test (every version) and src-26/test (26.x). JUnit runs on the game's Java.
+    if (parent.name == 'common') {
+        if (!obfuscated) {
+            sourceSets.test.java.srcDir rootProject.file('common/src-26/test/java')
+        }
+        dependencies {
+            testImplementation platform('org.junit:junit-bom:5.11.4')
+            testImplementation 'org.junit.jupiter:junit-jupiter'
+            testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+        }
+        tasks.named('test', Test) {
+            useJUnitPlatform()
+            javaLauncher = javaToolchains.launcherFor {
+                languageVersion = JavaLanguageVersion.of(project.java_version as int)
+            }
+            testLogging {
+                events 'failed'
+                exceptionFormat 'full'
+            }
+            def label = "Minecraft ${project.name}"
+            afterSuite { desc, result ->
+                if (desc.parent == null) {
+                    println "${label}: ${result.successfulTestCount} of ${result.testCount} unit tests passed" +
+                            (result.skippedTestCount > 0 ? ", ${result.skippedTestCount} skipped" : '')
+                }
+            }
+        }
+    }
+
     tasks.withType(JavaCompile).configureEach {
         it.options.encoding = 'UTF-8'
         it.options.release = project.java_version as int
@@ -115,4 +144,11 @@ tasks.register('checkCommonPurity') {
 
 subprojects {
     tasks.matching { it.name == 'check' }.configureEach { dependsOn rootProject.tasks.named('checkCommonPurity') }
+}
+
+// Every version's unit tests in one run: ./gradlew unitTests
+tasks.register('unitTests') {
+    group = 'verification'
+    description = 'Runs the unit tests in common for every Minecraft version.'
+    dependsOn subprojects.findAll { it.parent?.name == 'common' }.collect { "${it.path}:test" }
 }

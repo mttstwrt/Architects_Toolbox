@@ -104,6 +104,10 @@ configure(subprojects.findAll { it.parent != rootProject }) {
         }
         tasks.named('test', Test) {
             useJUnitPlatform()
+            // The game's logging writes logs/ into the working directory; keep it out of the sources.
+            def runDir = layout.buildDirectory.dir('test-run').get().asFile
+            workingDir = runDir
+            doFirst { runDir.mkdirs() }
             javaLauncher = javaToolchains.launcherFor {
                 languageVersion = JavaLanguageVersion.of(project.java_version as int)
             }

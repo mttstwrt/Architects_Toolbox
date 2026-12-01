@@ -14,3 +14,4 @@ Mod id `architects_toolbox`; package `com.ArchitectsToolbox`. The key `key.archi
 - Tests run without starting Minecraft: `BlockPos`, `Vec3`, JOML and `Component` work, but anything that needs the game's registries (`Bootstrap`), `Minecraft.getInstance()` or a world does not. Move the decision into a plain method and test that. Without the game's language files, a `Component`'s text is its translation key.
 - `TestOperations.create()` gives an `Operations` over a fresh store with the default settings; `RecordingCanvas` stands in for the screen in wheel tests.
 - Expected values come from what the current release does. A bug fix gets a test that fails without the fix.
+- Shape tests compare each case in `ShapeCases` with `shapes-2.1.txt`. After an intended change to which blocks a shape fills, re-record it with `./gradlew :common:26.3:test --tests '*ShapeFixtureTest*' -PrecordShapeFixtures` and review the diff.

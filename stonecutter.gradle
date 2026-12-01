@@ -108,6 +108,12 @@ configure(subprojects.findAll { it.parent != rootProject }) {
             def runDir = layout.buildDirectory.dir('test-run').get().asFile
             workingDir = runDir
             doFirst { runDir.mkdirs() }
+            // -PrecordShapeFixtures rewrites the shape fixture from the current code (ShapeFixtureTest).
+            if (rootProject.hasProperty('recordShapeFixtures')) {
+                systemProperty 'atb.recordShapeFixtures',
+                        rootProject.file('common/src/test/resources/com/ArchitectsToolbox/geometry/shapes-2.1.txt').absolutePath
+                outputs.upToDateWhen { false }
+            }
             javaLauncher = javaToolchains.launcherFor {
                 languageVersion = JavaLanguageVersion.of(project.java_version as int)
             }

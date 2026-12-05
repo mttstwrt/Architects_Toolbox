@@ -9,6 +9,13 @@ import java.util.Arrays;
  * floats relative to a block origin, so they keep their precision far from the world's origin. Immutable.
  */
 public final class LineMesh {
+    /**
+     * How a mesh drawn in front is scaled about the camera. Scaling about the eye keeps every point where it is on the
+     * screen and brings it nearer by 1% of its distance, which is more than the depth a widened line spans at a pixel,
+     * so it wins the depth test against the lines it crosses or lies on.
+     */
+    public static final float IN_FRONT_SCALE = 0.99f;
+
     private final int originX;
     private final int originY;
     private final int originZ;
@@ -16,20 +23,31 @@ public final class LineMesh {
     private final float[] ends;
     /** ARGB for each line. */
     private final int[] colors;
+    private final boolean inFront;
 
-    private LineMesh(int originX, int originY, int originZ, float[] ends, int[] colors) {
+    private LineMesh(int originX, int originY, int originZ, float[] ends, int[] colors, boolean inFront) {
         this.originX = originX;
         this.originY = originY;
         this.originZ = originZ;
         this.ends = ends;
         this.colors = colors;
+        this.inFront = inFront;
     }
 
     /** The same lines with their origin at another block, all in one colour. */
     public LineMesh movedTo(int x, int y, int z, int argb) {
         int[] recoloured = new int[colors.length];
         Arrays.fill(recoloured, argb);
-        return new LineMesh(x, y, z, ends, recoloured);
+        return new LineMesh(x, y, z, ends, recoloured, inFront);
+    }
+
+    /** The same lines, drawn in front of the other world lines they cross or lie on: see {@link #IN_FRONT_SCALE}. */
+    public LineMesh inFront() {
+        return new LineMesh(originX, originY, originZ, ends, colors, true);
+    }
+
+    public boolean drawnInFront() {
+        return inFront;
     }
 
     public static Builder builder(int originX, int originY, int originZ) {
@@ -107,8 +125,12 @@ public final class LineMesh {
             return this;
         }
 
+        public boolean isEmpty() {
+            return colors.isEmpty();
+        }
+
         public LineMesh build() {
-            return new LineMesh(originX, originY, originZ, ends.toFloatArray(), colors.toIntArray());
+            return new LineMesh(originX, originY, originZ, ends.toFloatArray(), colors.toIntArray(), false);
         }
     }
 }

@@ -106,8 +106,12 @@ public final class MeasurementScene {
                 Shape shape = preview.geometry();
                 BlockBox box = shape.bounds();
                 LineMesh.Builder lines = LineMesh.builder(box.minX(), box.minY(), box.minZ());
-                Outlines.add(preview, shape, new Outlines.Sink(lines, true, labels, lighter(preview.colour())), true);
+                LineMesh.Builder dividers = LineMesh.builder(box.minX(), box.minY(), box.minZ());
+                Outlines.add(preview, shape, new Outlines.Sink(lines, dividers, labels, lighter(preview.colour())));
                 meshes.add(lines.build());
+                if (!dividers.isEmpty()) {
+                    meshes.add(dividers.build().inFront());
+                }
             }
             List<GhostMesh> ghosts = new ArrayList<>();
             boolean tooManyGhosts = false;
@@ -137,7 +141,8 @@ public final class MeasurementScene {
         LineMesh.Builder lines = LineMesh.builder(box.minX(), box.minY(), box.minZ());
         List<WorldLabel> labels = new ArrayList<>();
         boolean blockView = shown.hollow() || shown.layerY() != null;
-        boolean subdivisions = shown.layerY() == null;
+        // The layer view shows one layer; subdivisions across the whole shape would hide it.
+        LineMesh.Builder dividers = shown.layerY() == null ? LineMesh.builder(box.minX(), box.minY(), box.minZ()) : null;
         Component problem = blockView ? blockViewProblem(shape) : null;
         if (blockView && problem == null) {
             BlockEdges edges = new BlockEdges(box.minX(), box.minY(), box.minZ());
@@ -148,19 +153,19 @@ public final class MeasurementScene {
                 return null;
             }
             if (done) {
-                if (subdivisions) {
-                    Outlines.clearUnderDividers(measurement, shape, edges);
-                }
                 edges.addTo(lines, measurement.colour());
-                Outlines.add(measurement, shape, new Outlines.Sink(lines, false, labels, measurement.colour()), subdivisions);
+                Outlines.add(measurement, shape, new Outlines.Sink(null, dividers, labels, measurement.colour()));
             } else {
                 problem = Component.translatable("architects_toolbox.message.hollow_too_many", HOLLOW_LIMIT);
             }
         }
         if (!blockView || problem != null) {
-            Outlines.add(measurement, shape, new Outlines.Sink(lines, true, labels, measurement.colour()), subdivisions);
+            Outlines.add(measurement, shape, new Outlines.Sink(lines, dividers, labels, measurement.colour()));
         }
-        return new Result(new WorldScene(List.of(lines.build()), List.of(), labels), problem);
+        List<LineMesh> meshes = dividers == null || dividers.isEmpty()
+                ? List.of(lines.build())
+                : List.of(lines.build(), dividers.build().inFront());
+        return new Result(new WorldScene(meshes, List.of(), labels), problem);
     }
 
     /**

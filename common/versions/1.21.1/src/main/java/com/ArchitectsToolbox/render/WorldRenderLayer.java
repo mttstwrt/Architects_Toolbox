@@ -66,8 +66,10 @@ public final class WorldRenderLayer {
             float x = (float) (mesh.originX() - cam.x);
             float y = (float) (mesh.originY() - cam.y);
             float z = (float) (mesh.originZ() - cam.z);
+            float scale = mesh.drawnInFront() ? LineMesh.IN_FRONT_SCALE : 1.0f;
+            poseStack.scale(scale, scale, scale);
             poseStack.translate(x, y, z);
-            putLines(mesh, new LineClip(clip, x, y, z), poseStack.last(), lines);
+            putLines(mesh, new LineClip(new Matrix4f(clip).scale(scale), x, y, z), poseStack.last(), lines);
             poseStack.popPose();
         }
         buffers.endBatch(RenderType.lines());

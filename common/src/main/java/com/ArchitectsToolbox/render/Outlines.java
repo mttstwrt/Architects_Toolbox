@@ -7,7 +7,6 @@ import com.ArchitectsToolbox.geometry.PathShape;
 import com.ArchitectsToolbox.geometry.Shape;
 import com.ArchitectsToolbox.geometry.Spline;
 import com.ArchitectsToolbox.measure.Measurement;
-import com.ArchitectsToolbox.measure.ShapeKind;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
@@ -31,33 +30,25 @@ final class Outlines {
     private static final int TUBE_SEGMENTS = 16;
     private static final int TUBE_SIDES = 8;
     private static final double MARKER = 0.25;
-    /**
-     * How far a rectangle's dividing lines sit outside its faces, so that seen from outside they are in front of the
-     * block edges they cross in the hollow view, which lie in the faces.
-     */
-    static final double DIVIDER_LIFT = 0.01;
 
     /**
      * Where an outline goes.
      *
-     * @param lines   where lines go, or null for none
-     * @param outline false to leave out the shape's own lines (the hollow and layer views draw their own) but keep
-     *                the rectangle's subdivisions
-     * @param labels  the labels, or null for none
-     * @param colour  the colour of the shape's lines
+     * @param lines    the shape's lines, or null to leave them out (the hollow and layer views draw their own)
+     * @param dividers a rectangle's subdivision lines, kept apart so they can be drawn in front of the shape's lines;
+     *                 null to leave the subdivisions and their labels out (the layer view)
+     * @param labels   the labels, or null for none
+     * @param colour   the colour of the shape's lines
      */
-    record Sink(LineMesh.Builder lines, boolean outline, List<WorldLabel> labels, int colour) {
+    record Sink(LineMesh.Builder lines, LineMesh.Builder dividers, List<WorldLabel> labels, int colour) {
         void line(Vec3 a, Vec3 b, int argb) {
-            if (outline) {
-                divider(a, b, argb);
-            }
-        }
-
-        /** A subdivision line, drawn even when the shape's own lines are left out. */
-        void divider(Vec3 a, Vec3 b, int argb) {
             if (lines != null) {
                 lines.line(a.x, a.y, a.z, b.x, b.y, b.z, argb);
             }
+        }
+
+        void divider(Vec3 a, Vec3 b) {
+            dividers.line(a.x, a.y, a.z, b.x, b.y, b.z, SUBDIVISION_BLUE);
         }
 
         void label(Vec3 pos, Component text, int argb) {
@@ -70,10 +61,10 @@ final class Outlines {
     private Outlines() {
     }
 
-    /** Adds the measurement's outline; {@code subdivisions} is false where the layer view leaves them out. */
-    static void add(Measurement measurement, Shape shape, Sink sink, boolean subdivisions) {
+    /** Adds the measurement's outline. */
+    static void add(Measurement measurement, Shape shape, Sink sink) {
         switch (measurement.shape()) {
-            case RECTANGLE -> rectangle(shape.bounds(), subdivisions ? measurement.options().subdivisions() : 0, sink);
+            case RECTANGLE -> rectangle(shape.bounds(), sink.dividers() != null ? measurement.options().subdivisions() : 0, sink);
             case CYLINDER -> cylinder((CylinderShape) shape, sink);
             case ELLIPSOID -> ellipsoid((EllipsoidShape) shape, sink);
             case LINE -> line(measurement.points(), (PathShape) shape, sink);
@@ -84,7 +75,7 @@ final class Outlines {
     private static void rectangle(BlockBox box, int parts, Sink sink) {
         double x0 = box.minX(), y0 = box.minY(), z0 = box.minZ();
         double x1 = box.maxX() + 1, y1 = box.maxY() + 1, z1 = box.maxZ() + 1;
-        if (sink.outline() && sink.lines() != null) {
+        if (sink.lines() != null) {
             sink.lines().box(x0, y0, z0, x1, y1, z1, sink.colour());
         }
         sink.label(new Vec3((x0 + x1) / 2, y1 + 0.3, z0), Component.translatable("architects_toolbox.label.size_x", box.sizeX()), WHITE);
@@ -93,47 +84,24 @@ final class Outlines {
         if (parts < 2) {
             return;
         }
-        double lx0 = x0 - DIVIDER_LIFT, ly0 = y0 - DIVIDER_LIFT, lz0 = z0 - DIVIDER_LIFT;
-        double lx1 = x1 + DIVIDER_LIFT, ly1 = y1 + DIVIDER_LIFT, lz1 = z1 + DIVIDER_LIFT;
         for (int k = 1; k < parts; k++) {
             double x = x0 + (x1 - x0) * k / parts;
             double y = y0 + (y1 - y0) * k / parts;
             double z = z0 + (z1 - z0) * k / parts;
-            ring(sink, new Vec3(x, ly0, lz0), new Vec3(x, ly1, lz0), new Vec3(x, ly1, lz1), new Vec3(x, ly0, lz1));
-            ring(sink, new Vec3(lx0, y, lz0), new Vec3(lx1, y, lz0), new Vec3(lx1, y, lz1), new Vec3(lx0, y, lz1));
-            ring(sink, new Vec3(lx0, ly0, z), new Vec3(lx1, ly0, z), new Vec3(lx1, ly1, z), new Vec3(lx0, ly1, z));
+            ring(sink, new Vec3(x, y0, z0), new Vec3(x, y1, z0), new Vec3(x, y1, z1), new Vec3(x, y0, z1));
+            ring(sink, new Vec3(x0, y, z0), new Vec3(x1, y, z0), new Vec3(x1, y, z1), new Vec3(x0, y, z1));
+            ring(sink, new Vec3(x0, y0, z), new Vec3(x1, y0, z), new Vec3(x1, y1, z), new Vec3(x0, y1, z));
         }
         sink.label(new Vec3(x0 + (x1 - x0) / parts / 2, y0 - 0.3, z0), Component.literal(number((x1 - x0) / parts)), SUBDIVISION_BLUE);
         sink.label(new Vec3(x1 + 0.3, y0 + (y1 - y0) / parts / 2, z0), Component.literal(number((y1 - y0) / parts)), SUBDIVISION_BLUE);
         sink.label(new Vec3(x1, y0 - 0.3, z0 + (z1 - z0) / parts / 2), Component.literal(number((z1 - z0) / parts)), SUBDIVISION_BLUE);
     }
 
-    /**
-     * Removes the block edges that a rectangle's dividing lines lie on, so the dividers are not hidden behind the hollow
-     * view's lines. Only a divider on a whole block coordinate can meet one.
-     */
-    static void clearUnderDividers(Measurement measurement, Shape shape, BlockEdges edges) {
-        int parts = measurement.options().subdivisions();
-        if (measurement.shape() != ShapeKind.RECTANGLE || parts < 2) {
-            return;
-        }
-        BlockBox box = shape.bounds();
-        for (Direction.Axis axis : Direction.Axis.values()) {
-            int min = box.min().get(axis);
-            int size = box.max().get(axis) + 1 - min;
-            for (int k = 1; k < parts; k++) {
-                if (size * k % parts == 0) {
-                    edges.removePlane(axis, min + size * k / parts);
-                }
-            }
-        }
-    }
-
     private static void ring(Sink sink, Vec3 a, Vec3 b, Vec3 c, Vec3 d) {
-        sink.divider(a, b, SUBDIVISION_BLUE);
-        sink.divider(b, c, SUBDIVISION_BLUE);
-        sink.divider(c, d, SUBDIVISION_BLUE);
-        sink.divider(d, a, SUBDIVISION_BLUE);
+        sink.divider(a, b);
+        sink.divider(b, c);
+        sink.divider(c, d);
+        sink.divider(d, a);
     }
 
     private static void cylinder(CylinderShape cylinder, Sink sink) {

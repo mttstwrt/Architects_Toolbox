@@ -74,10 +74,13 @@ public final class WorldRenderLayer {
             float x = (float) (mesh.originX() - cam.x);
             float y = (float) (mesh.originY() - cam.y);
             float z = (float) (mesh.originZ() - cam.z);
+            float scale = mesh.drawnInFront() ? LineMesh.IN_FRONT_SCALE : 1.0f;
+            poseStack.scale(scale, scale, scale);
             poseStack.translate(x, y, z);
             // Built when the geometry is drawn, by which time the frame's projection is known.
             collector.submitCustomGeometry(poseStack, RenderTypes.lines(), (pose, buffer) ->
-                    putLines(mesh, new LineClip(new Matrix4f(PROJECTION).mul(camera.viewRotationMatrix), x, y, z), pose, buffer, lineWidth));
+                    putLines(mesh, new LineClip(new Matrix4f(PROJECTION).mul(camera.viewRotationMatrix).scale(scale), x, y, z), pose, buffer,
+                            lineWidth));
             poseStack.popPose();
         }
         List<PreparedGhosts> ghosts = prepare(current.ghosts(), minecraft.getModelManager().getBlockStateModelSet());

@@ -57,6 +57,28 @@ class MeasurementSceneTest {
         assertTrue(outlineLines > 12, "the hollow view's block edges are still drawn");
     }
 
+    /** The hollow view's block edges lie in the faces and cross the dividers; the dividers must be in front of them. */
+    @Test
+    void dividersSitJustOutsideTheFaces() {
+        WorldScene scene = build(new MeasurementScene.Shown(halved(), true, null));
+        LineMesh mesh = scene.lines().getFirst();
+        float[] e = mesh.ends();
+        float[] max = {6, 4, 8};
+        for (int i = 0; i < mesh.lineCount(); i++) {
+            if (mesh.color(i) != Outlines.SUBDIVISION_BLUE) {
+                continue;
+            }
+            int o = LineMesh.endsOffset(i);
+            boolean outside = false;
+            for (int c = 0; c < 3; c++) {
+                if (e[o + c] == e[o + 3 + c] && (e[o + c] < 0 || e[o + c] > max[c])) {
+                    outside = true;
+                }
+            }
+            assertTrue(outside, "divider " + i + " lies in a face of the box, level with the block edges");
+        }
+    }
+
     @Test
     void layerViewLeavesSubdivisionsOut() {
         WorldScene scene = build(new MeasurementScene.Shown(halved(), true, 1));
@@ -83,21 +105,21 @@ class MeasurementSceneTest {
         return count;
     }
 
-    /** Whether two axis-aligned lines run along the same axis and share more than a point. */
+    /** Whether two axis-aligned lines run along the same axis, nearly level with each other, and share more than a point. */
     private static boolean overlap(LineMesh mesh, int a, int b) {
         float[] e = mesh.ends();
         int ia = LineMesh.endsOffset(a);
         int ib = LineMesh.endsOffset(b);
         int along = -1;
         for (int c = 0; c < 3; c++) {
-            boolean aRuns = e[ia + c] != e[ia + 3 + c];
-            boolean bRuns = e[ib + c] != e[ib + 3 + c];
+            boolean aRuns = Math.abs(e[ia + c] - e[ia + 3 + c]) > 0.5f;
+            boolean bRuns = Math.abs(e[ib + c] - e[ib + 3 + c]) > 0.5f;
             if (aRuns != bRuns) {
                 return false;
             }
             if (aRuns) {
                 along = c;
-            } else if (e[ia + c] != e[ib + c]) {
+            } else if (Math.abs(e[ia + c] - e[ib + c]) > 2 * Outlines.DIVIDER_LIFT) {
                 return false;
             }
         }

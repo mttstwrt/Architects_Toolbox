@@ -31,6 +31,11 @@ final class Outlines {
     private static final int TUBE_SEGMENTS = 16;
     private static final int TUBE_SIDES = 8;
     private static final double MARKER = 0.25;
+    /**
+     * How far a rectangle's dividing lines sit outside its faces, so that seen from outside they are in front of the
+     * block edges they cross in the hollow view, which lie in the faces.
+     */
+    static final double DIVIDER_LIFT = 0.01;
 
     /**
      * Where an outline goes.
@@ -88,13 +93,15 @@ final class Outlines {
         if (parts < 2) {
             return;
         }
+        double lx0 = x0 - DIVIDER_LIFT, ly0 = y0 - DIVIDER_LIFT, lz0 = z0 - DIVIDER_LIFT;
+        double lx1 = x1 + DIVIDER_LIFT, ly1 = y1 + DIVIDER_LIFT, lz1 = z1 + DIVIDER_LIFT;
         for (int k = 1; k < parts; k++) {
             double x = x0 + (x1 - x0) * k / parts;
             double y = y0 + (y1 - y0) * k / parts;
             double z = z0 + (z1 - z0) * k / parts;
-            ring(sink, new Vec3(x, y0, z0), new Vec3(x, y1, z0), new Vec3(x, y1, z1), new Vec3(x, y0, z1));
-            ring(sink, new Vec3(x0, y, z0), new Vec3(x1, y, z0), new Vec3(x1, y, z1), new Vec3(x0, y, z1));
-            ring(sink, new Vec3(x0, y0, z), new Vec3(x1, y0, z), new Vec3(x1, y1, z), new Vec3(x0, y1, z));
+            ring(sink, new Vec3(x, ly0, lz0), new Vec3(x, ly1, lz0), new Vec3(x, ly1, lz1), new Vec3(x, ly0, lz1));
+            ring(sink, new Vec3(lx0, y, lz0), new Vec3(lx1, y, lz0), new Vec3(lx1, y, lz1), new Vec3(lx0, y, lz1));
+            ring(sink, new Vec3(lx0, ly0, z), new Vec3(lx1, ly0, z), new Vec3(lx1, ly1, z), new Vec3(lx0, ly1, z));
         }
         sink.label(new Vec3(x0 + (x1 - x0) / parts / 2, y0 - 0.3, z0), Component.literal(number((x1 - x0) / parts)), SUBDIVISION_BLUE);
         sink.label(new Vec3(x1 + 0.3, y0 + (y1 - y0) / parts / 2, z0), Component.literal(number((y1 - y0) / parts)), SUBDIVISION_BLUE);

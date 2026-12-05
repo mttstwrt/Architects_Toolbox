@@ -106,7 +106,7 @@ public final class MeasurementScene {
                 Shape shape = preview.geometry();
                 BlockBox box = shape.bounds();
                 LineMesh.Builder lines = LineMesh.builder(box.minX(), box.minY(), box.minZ());
-                Outlines.add(preview, shape, new Outlines.Sink(lines, labels, lighter(preview.colour())), true);
+                Outlines.add(preview, shape, new Outlines.Sink(lines, true, labels, lighter(preview.colour())), true);
                 meshes.add(lines.build());
             }
             List<GhostMesh> ghosts = new ArrayList<>();
@@ -137,6 +137,7 @@ public final class MeasurementScene {
         LineMesh.Builder lines = LineMesh.builder(box.minX(), box.minY(), box.minZ());
         List<WorldLabel> labels = new ArrayList<>();
         boolean blockView = shown.hollow() || shown.layerY() != null;
+        boolean subdivisions = shown.layerY() == null;
         Component problem = blockView ? blockViewProblem(shape) : null;
         if (blockView && problem == null) {
             BlockEdges edges = new BlockEdges(box.minX(), box.minY(), box.minZ());
@@ -148,13 +149,13 @@ public final class MeasurementScene {
             }
             if (done) {
                 edges.addTo(lines, measurement.colour());
-                Outlines.add(measurement, shape, new Outlines.Sink(null, labels, measurement.colour()), false);
+                Outlines.add(measurement, shape, new Outlines.Sink(lines, false, labels, measurement.colour()), subdivisions);
             } else {
                 problem = Component.translatable("architects_toolbox.message.hollow_too_many", HOLLOW_LIMIT);
             }
         }
         if (!blockView || problem != null) {
-            Outlines.add(measurement, shape, new Outlines.Sink(lines, labels, measurement.colour()), !shown.hollow());
+            Outlines.add(measurement, shape, new Outlines.Sink(lines, true, labels, measurement.colour()), subdivisions);
         }
         return new Result(new WorldScene(List.of(lines.build()), List.of(), labels), problem);
     }

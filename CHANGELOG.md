@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The hollow view shows a rectangle's subdivisions. The layer view still leaves them out.
+
 ## 2.1 (2026-11-29)
 
 ### Added

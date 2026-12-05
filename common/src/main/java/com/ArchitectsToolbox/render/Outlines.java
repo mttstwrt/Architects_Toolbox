@@ -34,12 +34,21 @@ final class Outlines {
     /**
      * Where an outline goes.
      *
-     * @param lines   the shape's lines, or null to leave them out (the hollow and layer views draw their own)
+     * @param lines   where lines go, or null for none
+     * @param outline false to leave out the shape's own lines (the hollow and layer views draw their own) but keep
+     *                the rectangle's subdivisions
      * @param labels  the labels, or null for none
      * @param colour  the colour of the shape's lines
      */
-    record Sink(LineMesh.Builder lines, List<WorldLabel> labels, int colour) {
+    record Sink(LineMesh.Builder lines, boolean outline, List<WorldLabel> labels, int colour) {
         void line(Vec3 a, Vec3 b, int argb) {
+            if (outline) {
+                divider(a, b, argb);
+            }
+        }
+
+        /** A subdivision line, drawn even when the shape's own lines are left out. */
+        void divider(Vec3 a, Vec3 b, int argb) {
             if (lines != null) {
                 lines.line(a.x, a.y, a.z, b.x, b.y, b.z, argb);
             }
@@ -55,7 +64,7 @@ final class Outlines {
     private Outlines() {
     }
 
-    /** Adds the measurement's outline; {@code subdivisions} is false where another view replaces them. */
+    /** Adds the measurement's outline; {@code subdivisions} is false where the layer view leaves them out. */
     static void add(Measurement measurement, Shape shape, Sink sink, boolean subdivisions) {
         switch (measurement.shape()) {
             case RECTANGLE -> rectangle(shape.bounds(), subdivisions ? measurement.options().subdivisions() : 0, sink);
@@ -69,7 +78,7 @@ final class Outlines {
     private static void rectangle(BlockBox box, int parts, Sink sink) {
         double x0 = box.minX(), y0 = box.minY(), z0 = box.minZ();
         double x1 = box.maxX() + 1, y1 = box.maxY() + 1, z1 = box.maxZ() + 1;
-        if (sink.lines() != null) {
+        if (sink.outline() && sink.lines() != null) {
             sink.lines().box(x0, y0, z0, x1, y1, z1, sink.colour());
         }
         sink.label(new Vec3((x0 + x1) / 2, y1 + 0.3, z0), Component.translatable("architects_toolbox.label.size_x", box.sizeX()), WHITE);
@@ -92,10 +101,10 @@ final class Outlines {
     }
 
     private static void ring(Sink sink, Vec3 a, Vec3 b, Vec3 c, Vec3 d) {
-        sink.line(a, b, SUBDIVISION_BLUE);
-        sink.line(b, c, SUBDIVISION_BLUE);
-        sink.line(c, d, SUBDIVISION_BLUE);
-        sink.line(d, a, SUBDIVISION_BLUE);
+        sink.divider(a, b, SUBDIVISION_BLUE);
+        sink.divider(b, c, SUBDIVISION_BLUE);
+        sink.divider(c, d, SUBDIVISION_BLUE);
+        sink.divider(d, a, SUBDIVISION_BLUE);
     }
 
     private static void cylinder(CylinderShape cylinder, Sink sink) {

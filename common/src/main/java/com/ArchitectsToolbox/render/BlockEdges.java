@@ -52,6 +52,30 @@ final class BlockEdges {
         }
     }
 
+    /** Removes the edges that lie in the plane where the {@code normal} coordinate is {@code world}. */
+    void removePlane(Direction.Axis normal, int world) {
+        switch (normal) {
+            case X -> {
+                removeWhere(Direction.Axis.Y, 42, world - originX);
+                removeWhere(Direction.Axis.Z, 42, world - originX);
+            }
+            case Y -> {
+                removeWhere(Direction.Axis.X, 42, world - originY);
+                removeWhere(Direction.Axis.Z, 21, world - originY);
+            }
+            case Z -> {
+                removeWhere(Direction.Axis.X, 21, world - originZ);
+                removeWhere(Direction.Axis.Y, 21, world - originZ);
+            }
+        }
+    }
+
+    /** Removes the edges along {@code along} whose fixed coordinate at {@code shift} in the key is {@code value}. */
+    private void removeWhere(Direction.Axis along, int shift, int value) {
+        long packed = value + OFFSET;
+        edges[along.ordinal()].removeIf(key -> ((key >>> shift) & MASK) == packed);
+    }
+
     /** The unit edge from corner (x, y, z) one block along {@code along}. */
     private void addEdge(Direction.Axis along, int x, int y, int z) {
         edges[along.ordinal()].add(switch (along) {

@@ -148,6 +148,9 @@ public final class MeasurementScene {
                 return null;
             }
             if (done) {
+                if (subdivisions) {
+                    Outlines.clearUnderDividers(measurement, shape, edges);
+                }
                 edges.addTo(lines, measurement.colour());
                 Outlines.add(measurement, shape, new Outlines.Sink(lines, false, labels, measurement.colour()), subdivisions);
             } else {

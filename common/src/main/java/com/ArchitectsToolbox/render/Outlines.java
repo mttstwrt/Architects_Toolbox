@@ -7,6 +7,7 @@ import com.ArchitectsToolbox.geometry.PathShape;
 import com.ArchitectsToolbox.geometry.Shape;
 import com.ArchitectsToolbox.geometry.Spline;
 import com.ArchitectsToolbox.measure.Measurement;
+import com.ArchitectsToolbox.measure.ShapeKind;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
@@ -98,6 +99,27 @@ final class Outlines {
         sink.label(new Vec3(x0 + (x1 - x0) / parts / 2, y0 - 0.3, z0), Component.literal(number((x1 - x0) / parts)), SUBDIVISION_BLUE);
         sink.label(new Vec3(x1 + 0.3, y0 + (y1 - y0) / parts / 2, z0), Component.literal(number((y1 - y0) / parts)), SUBDIVISION_BLUE);
         sink.label(new Vec3(x1, y0 - 0.3, z0 + (z1 - z0) / parts / 2), Component.literal(number((z1 - z0) / parts)), SUBDIVISION_BLUE);
+    }
+
+    /**
+     * Removes the block edges that a rectangle's dividing lines lie on, so the dividers are not hidden behind the hollow
+     * view's lines. Only a divider on a whole block coordinate can meet one.
+     */
+    static void clearUnderDividers(Measurement measurement, Shape shape, BlockEdges edges) {
+        int parts = measurement.options().subdivisions();
+        if (measurement.shape() != ShapeKind.RECTANGLE || parts < 2) {
+            return;
+        }
+        BlockBox box = shape.bounds();
+        for (Direction.Axis axis : Direction.Axis.values()) {
+            int min = box.min().get(axis);
+            int size = box.max().get(axis) + 1 - min;
+            for (int k = 1; k < parts; k++) {
+                if (size * k % parts == 0) {
+                    edges.removePlane(axis, min + size * k / parts);
+                }
+            }
+        }
     }
 
     private static void ring(Sink sink, Vec3 a, Vec3 b, Vec3 c, Vec3 d) {

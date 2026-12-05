@@ -1,7 +1,9 @@
 package com.ArchitectsToolbox.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ArchitectsToolbox.measure.Measurement;
 import java.util.List;
@@ -35,6 +37,26 @@ class MeasurementSceneTest {
         assertEquals(SIZE_LABELS, blueLabels(scene));
     }
 
+    /** A divider on a block edge would share it with the hollow view's line and could be drawn behind it. */
+    @Test
+    void hollowViewLeavesNoLineUnderADivider() {
+        WorldScene scene = build(new MeasurementScene.Shown(halved(), true, null));
+        LineMesh mesh = scene.lines().getFirst();
+        int outlineLines = 0;
+        for (int i = 0; i < mesh.lineCount(); i++) {
+            if (mesh.color(i) == Outlines.SUBDIVISION_BLUE) {
+                continue;
+            }
+            outlineLines++;
+            for (int j = 0; j < mesh.lineCount(); j++) {
+                if (mesh.color(j) == Outlines.SUBDIVISION_BLUE) {
+                    assertFalse(overlap(mesh, i, j), "outline line " + i + " lies under divider " + j);
+                }
+            }
+        }
+        assertTrue(outlineLines > 12, "the hollow view's block edges are still drawn");
+    }
+
     @Test
     void layerViewLeavesSubdivisionsOut() {
         WorldScene scene = build(new MeasurementScene.Shown(halved(), true, 1));
@@ -59,6 +81,31 @@ class MeasurementSceneTest {
             }
         }
         return count;
+    }
+
+    /** Whether two axis-aligned lines run along the same axis and share more than a point. */
+    private static boolean overlap(LineMesh mesh, int a, int b) {
+        float[] e = mesh.ends();
+        int ia = LineMesh.endsOffset(a);
+        int ib = LineMesh.endsOffset(b);
+        int along = -1;
+        for (int c = 0; c < 3; c++) {
+            boolean aRuns = e[ia + c] != e[ia + 3 + c];
+            boolean bRuns = e[ib + c] != e[ib + 3 + c];
+            if (aRuns != bRuns) {
+                return false;
+            }
+            if (aRuns) {
+                along = c;
+            } else if (e[ia + c] != e[ib + c]) {
+                return false;
+            }
+        }
+        float aMin = Math.min(e[ia + along], e[ia + 3 + along]);
+        float aMax = Math.max(e[ia + along], e[ia + 3 + along]);
+        float bMin = Math.min(e[ib + along], e[ib + 3 + along]);
+        float bMax = Math.max(e[ib + along], e[ib + 3 + along]);
+        return Math.min(aMax, bMax) > Math.max(aMin, bMin);
     }
 
     private static long blueLabels(WorldScene scene) {

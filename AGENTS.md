@@ -2,7 +2,7 @@
 
 Architect's Toolbox is a client-side Minecraft mod for measuring, counting and visualising block selections, with shape modes, a clipboard and ghost block previews.
 
-Follow the kit rules in `../../AGENTS.md`. Start from `master`. See `../../mc-kit-planning/projects/Architects_Toolbox/backlog.md` for current targets and owner decisions. Preserve published configuration and key bindings.
+Follow the kit rules in `../../AGENTS.md`. Start from `master`. See `../../agent-workspace/projects/Architects_Toolbox/backlog.md` for current targets and owner decisions. Preserve published configuration and key bindings.
 
 Mod id `architects_toolbox`; package `com.ArchitectsToolbox`. The key `key.architects_toolbox.measure`, its category `architects_toolbox:main` and `config/architects_toolbox.json` keep the names 1.0.0 gave them.
 
